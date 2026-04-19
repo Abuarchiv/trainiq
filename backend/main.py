@@ -12,6 +12,7 @@ from app.core.logging import setup_logging
 from app.api.routes import (
     auth,
     auth_keycloak,
+    auth_oauth,
     analytics,
     coach,
     training,
@@ -248,6 +249,9 @@ app.include_router(auth.router, prefix="/auth", tags=["auth"])
 app.include_router(
     auth_keycloak.router, prefix="/auth/keycloak", tags=["auth-keycloak"]
 )
+app.include_router(
+    auth_oauth.router, prefix="/auth/oauth", tags=["auth-oauth"]
+)
 app.include_router(coach.router, prefix="/coach", tags=["coach"])
 app.include_router(training.router, prefix="/training", tags=["training"])
 app.include_router(metrics.router, prefix="/metrics", tags=["metrics"])
@@ -279,7 +283,8 @@ async def health():
     try:
         from app.core.redis import get_redis
 
-        result = await get_redis().ping()
+        r = await get_redis()
+        result = await r.ping()
         if result is True:
             redis_ok = True
     except Exception:
@@ -289,7 +294,7 @@ async def health():
         try:
             import httpx
 
-            async with httpx.AsyncClient(timeout=5.0) as client:
+            async with httpx.AsyncClient(timeout=2.0) as client:
                 response = await client.get(
                     f"{settings.llm_base_url}/models",
                     headers={"Authorization": f"Bearer {settings.active_llm_api_key}"},

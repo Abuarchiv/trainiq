@@ -9,4 +9,6 @@ venv
 .DS_Store
 *.log
 keycloak/data
-core
+core.*
+.vercel
+.env*.local

@@ -226,7 +226,10 @@ async def get_recovery(
     cache_key = f"recovery:{current_user.id}:{date.today().isoformat()}"
     cached = await _cache_get(cache_key)
     if cached:
-        return cached
+        try:
+            return json.loads(cached)
+        except Exception:
+            pass
 
     today_start = datetime.now(timezone.utc).replace(
         hour=0, minute=0, second=0, microsecond=0
@@ -315,5 +318,8 @@ async def get_recovery(
     response["data_available"] = any([has_hrv, has_resting_hr, has_sleep, has_stress])
 
     # Cache for 5 minutes — recovery changes at most when new metrics arrive
-    await _cache_set(cache_key, response, ttl=300)
+    try:
+        await _cache_set(cache_key, json.dumps(response, default=str), ttl=300)
+    except Exception:
+        pass
     return response

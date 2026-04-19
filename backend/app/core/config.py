@@ -103,6 +103,12 @@ class Settings(BaseSettings):
     keycloak_admin_user: str = "admin"
     keycloak_admin_password: str = ""
 
+    # Direct OAuth (Google, GitHub) — kein Keycloak nötig
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    github_client_id: str = ""
+    github_client_secret: str = ""
+
 
 settings = Settings()
 

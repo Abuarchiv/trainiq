@@ -63,7 +63,7 @@ async def get_week_plan(
     if use_cache:
         cached = await _cache_get(cache_key)
         if cached:
-            return cached
+            return json.loads(cached)
 
     today_start = datetime.now(timezone.utc).replace(
         hour=0, minute=0, second=0, microsecond=0
@@ -97,7 +97,10 @@ async def get_week_plan(
 
     # Generate plan if it doesn't exist yet
     if not plans:
-        plans = await planner.generate_week_plan(str(current_user.id), week_start, db)
+        try:
+            plans = await planner.generate_week_plan(str(current_user.id), week_start, db)
+        except Exception:
+            plans = []
 
     recovery_score = 70  # Default
     if metric:
@@ -119,8 +122,10 @@ async def get_week_plan(
         output.append(plan_dict)
 
     if use_cache:
-        # Cache for 5 minutes; invalidated on complete/skip mutations
-        await _cache_set(cache_key, output, ttl=300)
+        try:
+            await _cache_set(cache_key, json.dumps(output, default=str), ttl=300)
+        except Exception:
+            pass
     return output
 
 
@@ -452,7 +457,7 @@ async def get_achievements(
     cache_key = f"achievements:{current_user.id}"
     cached = await _cache_get(cache_key)
     if cached:
-        return cached
+        return json.loads(cached)
 
     # Fetch training plans and wellbeing in parallel
     plans_q = db.execute(
@@ -559,5 +564,8 @@ async def get_achievements(
         {**defn, "unlocked_at": unlock_dates.get(defn["id"])}
         for defn in ACHIEVEMENT_DEFINITIONS
     ]
-    await _cache_set(cache_key, result, ttl=600)
+    try:
+        await _cache_set(cache_key, json.dumps(result, default=str), ttl=600)
+    except Exception:
+        pass
     return result
